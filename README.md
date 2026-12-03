@@ -1,9 +1,9 @@
-# 🎫 XYZ Events – Event Management System
+# 🎫  – Event Management System
 
 Full-stack capstone (Wipro COE .NET Full Stack): **ASP.NET Core 10 Web API + EF Core + SQL Server + React (Vite)**,
 JWT security, GitHub Actions CI/CD and Azure deployment.
 
-**Problem solved:** XYZ Events Pvt Ltd managed registrations in Excel/e-mail/Teams → duplicate registrations, no seat control,
+**Problem solved:** PrePlace Events Pvt Ltd managed registrations in Excel/e-mail/Teams → duplicate registrations, no seat control,
 no secure login/roles, no reports. This system replaces that with a single secured web application.
 
 ## ✅ Feature checklist (matches the assignment)
