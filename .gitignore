@@ -1,0 +1,27 @@
+# .NET generated files
+**/bin/
+**/obj/
+**/TestResults/
+**/coverage/
+.vs/
+*.user
+*.suo
+
+# React generated files
+**/node_modules/
+**/dist/
+backend/EventManagement.API/wwwroot/
+
+# Secrets and local configuration (never commit real secrets)
+.env
+.env.*
+!.env.example
+*.pubxml
+*.PublishSettings
+
+# Local HTTP test files that may contain credentials
+**/*.http
+
+**/appsettings.Development.json
+
+backend/EventManagement.API/appsettings.json

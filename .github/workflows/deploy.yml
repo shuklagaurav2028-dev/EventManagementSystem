@@ -1,0 +1,87 @@
+name: Deploy to Azure
+
+# Runs after every push to main (and can be started manually).
+# One Azure App Service hosts BOTH the API and the React build (served from wwwroot).
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AZURE_WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}   # Settings > Secrets and variables > Actions > Variables
+
+jobs:
+  test:
+    name: Test before deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test backend/EventManagementSystem.sln --configuration Release
+
+  build:
+    name: Build package
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build React app
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Copy React build into API wwwroot
+        run: |
+          mkdir -p backend/EventManagement.API/wwwroot
+          cp -r frontend/dist/* backend/EventManagement.API/wwwroot/
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish API
+        run: dotnet publish backend/EventManagement.API/EventManagement.API.csproj --configuration Release --output ./publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: webapp
+          path: ./publish
+
+  deploy:
+    name: Deploy to Azure App Service
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.webapp-url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: webapp
+          path: ./publish
+
+      - name: Deploy
+        id: deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ./publish
+
+      - name: Smoke test
+        run: |
+          sleep 30
+          curl --fail --retry 6 --retry-delay 10 "https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net/health"
